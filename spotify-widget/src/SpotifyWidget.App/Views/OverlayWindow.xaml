@@ -1,0 +1,303 @@
+<Window x:Class="SpotifyWidget.App.Views.OverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:converters="clr-namespace:SpotifyWidget.App.Converters"
+        Title="Spotify Widget"
+        Width="340"
+        SizeToContent="Height"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="Manual"
+        Left="{Binding WindowLeft, Mode=TwoWay}"
+        Top="{Binding WindowTop, Mode=TwoWay}"
+        MouseLeftButtonDown="Window_MouseLeftButtonDown">
+
+    <Window.Resources>
+        <FontFamily x:Key="DisplayFont">./Assets/Fonts/#Space Grotesk</FontFamily>
+        <converters:FractionToGridLengthConverter x:Key="FractionToGridLength" />
+
+        <!-- Playback icons (paths ported from the Nocturne design's SVG, 24x24 viewbox) -->
+        <Geometry x:Key="PlayGeometry">M 8,5 V 19 L 19,12 Z</Geometry>
+        <Geometry x:Key="PauseGeometry">M4,2 L7,2 L7,14 L4,14 Z M9,2 L12,2 L12,14 L9,14 Z</Geometry>
+        <Geometry x:Key="PreviousGeometry">M 5,5 H 7.5 V 19 H 5 Z M 19,5 V 19 L 8,12 Z</Geometry>
+        <Geometry x:Key="NextGeometry">M 5,5 V 19 L 16,12 Z M 16.5,5 H 19 V 19 H 16.5 Z</Geometry>
+        <Geometry x:Key="ShuffleGeometry">M 16,3 H 21 V 8 M 4,20 L 21,3 M 21,16 V 21 H 16 M 15,15 L 21,21 M 4,4 L 9,9</Geometry>
+        <Geometry x:Key="HeartGeometry">M 20.8,4.6 A 5.5,5.5 0 0 0 13,4.6 L 12,5.6 L 11,4.6 A 5.5,5.5 0 0 0 3.2,12.4 L 4.2,13.4 L 12,21 L 19.8,13.4 L 20.8,12.4 A 5.5,5.5 0 0 0 20.8,4.6 Z</Geometry>
+        <Geometry x:Key="RepeatGeometry">M 17,2 L 21,6 L 17,10 M 3,11 V 9 A 4,4 0 0 1 7,5 H 21 M 7,22 L 3,18 L 7,14 M 21,13 V 15 A 4,4 0 0 1 17,19 H 3</Geometry>
+        <Geometry x:Key="VolumeBodyGeometry">M 11,5 L 6,9 H 2 V 15 H 6 L 11,19 Z</Geometry>
+        <Geometry x:Key="VolumeArcGeometry">M 15.5,8.5 A 5,5 0 0 1 15.5,15.5</Geometry>
+        <Geometry x:Key="CloseGeometry">M2,2 L14,14 M14,2 L2,14</Geometry>
+        <Geometry x:Key="SettingsGearGeometry">
+            M19.4,15 A1.65,1.65 0 0 0 19.73,16.82 L19.79,16.88 A2,2 0 1 1 16.96,19.71 L16.9,19.65
+            A1.65,1.65 0 0 0 15.08,19.32 A1.65,1.65 0 0 0 14.08,20.83 V21 A2,2 0 1 1 10.08,21 V20.91
+            A1.65,1.65 0 0 0 9.09,19.4 A1.65,1.65 0 0 0 7.27,19.73 L7.21,19.79 A2,2 0 1 1 4.38,16.96 L4.44,16.9
+            A1.65,1.65 0 0 0 4.77,15.08 A1.65,1.65 0 0 0 3.26,14.08 H3 A2,2 0 1 1 3,10.08 H3.09
+            A1.65,1.65 0 0 0 4.6,9.09 A1.65,1.65 0 0 0 4.27,7.27 L4.21,7.21 A2,2 0 1 1 7.04,4.38 L7.1,4.44
+            A1.65,1.65 0 0 0 8.92,4.77 H8.97 A1.65,1.65 0 0 0 10.47,3.26 V3 A2,2 0 1 1 14.47,3 V3.09
+            A1.65,1.65 0 0 0 15.97,4.59 H16.02 A1.65,1.65 0 0 0 17.84,4.26 L17.9,4.2 A2,2 0 1 1 20.73,7.03 L20.67,7.09
+            A1.65,1.65 0 0 0 20.34,8.91 V8.96 A1.65,1.65 0 0 0 21.85,10.46 H22 A2,2 0 1 1 22,14.46 H21.91
+            A1.65,1.65 0 0 0 20.4,15.96 Z
+        </Geometry>
+        <Geometry x:Key="SettingsDotGeometry">M 15,12 A 3,3 0 1 1 9,12 A 3,3 0 1 1 15,12 Z</Geometry>
+
+        <!-- Icon button (shuffle/heart/repeat/volume/settings/close): transparent, soft hover halo -->
+        <Style x:Key="IconButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="26" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="HoverBg" Background="Transparent" CornerRadius="13">
+                            <ContentPresenter x:Name="Content" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="HoverBg" Property="Background" Value="#14FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Content" Property="Opacity" Value="0.3" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Prominent circular Play/Pause button: fill = theme accent (bound per-instance) -->
+        <Style x:Key="PlayPauseButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="38" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid RenderTransformOrigin="0.5,0.5" x:Name="Root">
+                            <Grid.RenderTransform>
+                                <ScaleTransform ScaleX="1" ScaleY="1" />
+                            </Grid.RenderTransform>
+                            <Ellipse x:Name="Circle" Fill="{TemplateBinding Background}">
+                                <Ellipse.Effect>
+                                    <DropShadowEffect Color="Black" Opacity="0.5" BlurRadius="16" ShadowDepth="4" />
+                                </Ellipse.Effect>
+                            </Ellipse>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Circle" Property="Opacity" Value="0.88" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Root" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="0.94" ScaleY="0.94" />
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <!-- Card background fill only — opacity slider affects this, not the border stroke -->
+        <Border CornerRadius="20" Background="{Binding CurrentTheme.CardBackground}" Opacity="{Binding BackgroundOpacity}" />
+
+        <!-- Border stroke: fixed alpha per theme (baked into the brush), independent of the opacity slider -->
+        <Border CornerRadius="20" Background="Transparent">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="BorderThickness" Value="1" />
+                    <Setter Property="BorderBrush" Value="{Binding CurrentTheme.Border}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsArmedToOpen}" Value="True">
+                            <Setter Property="BorderThickness" Value="2" />
+                            <Setter Property="BorderBrush" Value="{Binding CurrentTheme.Accent}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+        </Border>
+
+        <!-- Vignette -->
+        <Border CornerRadius="20" Background="{Binding CurrentTheme.Vignette}" IsHitTestVisible="False" />
+
+        <Grid Margin="14,12,14,14">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Header: wordmark + theme toggle + settings + close -->
+            <Grid Grid.Row="0" Margin="0,0,0,10">
+                <TextBlock Text="N O C T U R N E" FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold"
+                           FontSize="10" Foreground="#52FFFFFF" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Ellipse Width="13" Height="13" Margin="0,0,10,0" Cursor="Hand"
+                             Fill="{Binding CurrentTheme.ToggleSwatch}" Stroke="#40FFFFFF" StrokeThickness="1"
+                             MouseLeftButtonDown="ThemeToggle_MouseLeftButtonDown" />
+                    <Button Style="{StaticResource IconButtonStyle}" Width="14" Height="14" Click="SettingsButton_Click">
+                        <Grid Width="14" Height="14">
+                            <Path Data="{StaticResource SettingsGearGeometry}" Fill="#66FFFFFF" Stretch="Uniform" />
+                            <Ellipse Width="5" Height="5" Fill="{Binding CurrentTheme.CardBackground}" />
+                        </Grid>
+                    </Button>
+                    <Button Style="{StaticResource IconButtonStyle}" Width="14" Height="14" Click="CloseButton_Click">
+                        <Path Data="{StaticResource CloseGeometry}" Stroke="#66FFFFFF" StrokeThickness="2"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="12" Height="12" Stretch="Uniform" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- Login prompt -->
+            <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center"
+                        Visibility="{Binding LoginPromptVisibility}">
+                <Button Content="Conectar ao Spotify" Command="{Binding LoginCommand}"
+                        Background="{Binding CurrentTheme.Accent}" Foreground="{Binding CurrentTheme.PlayIcon}"
+                        BorderThickness="0" FontWeight="SemiBold" Cursor="Hand" Padding="16,8" />
+                <TextBlock Text="{Binding StatusMessage}" Foreground="#CCCCCC" FontSize="11" Margin="0,8,0,0"
+                           HorizontalAlignment="Center" TextWrapping="Wrap" MaxWidth="260" />
+            </StackPanel>
+
+            <!-- Player -->
+            <Grid Grid.Row="1" Visibility="{Binding PlayerPanelVisibility}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Width="52" Height="52" CornerRadius="10" ClipToBounds="True" Background="#282828">
+                        <Grid>
+                            <Image Source="{Binding CoverImagePath}" Stretch="UniformToFill" />
+                            <Border Background="{Binding CurrentTheme.ArtOverlay}" />
+                        </Grid>
+                    </Border>
+
+                    <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Title}" FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold"
+                                   FontSize="15" Foreground="{Binding CurrentTheme.Title}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Artist}" FontFamily="{StaticResource DisplayFont}" FontSize="12"
+                                   Foreground="{Binding CurrentTheme.Artist}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Progress bar with scrubber dot -->
+                <Grid Grid.Row="1" Margin="0,12,0,0" Height="3" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{Binding ProgressFraction, Converter={StaticResource FractionToGridLength}}" />
+                        <ColumnDefinition Width="{Binding InverseProgressFraction, Converter={StaticResource FractionToGridLength}}" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.ColumnSpan="2" Height="3" Background="#1FFFFFFF" CornerRadius="1.5" />
+                    <Border Grid.Column="0" Height="3" Background="{Binding CurrentTheme.Accent}" CornerRadius="1.5" />
+                    <Ellipse Grid.Column="0" Width="8" Height="8" Fill="{Binding CurrentTheme.AccentDot}"
+                             HorizontalAlignment="Right" />
+                </Grid>
+
+                <Grid Grid.Row="2" Margin="0,5,0,0">
+                    <TextBlock Text="{Binding ElapsedTimeLabel}" FontFamily="{StaticResource DisplayFont}" FontSize="9.5"
+                               Foreground="#59FFFFFF" HorizontalAlignment="Left" />
+                    <TextBlock Text="{Binding DurationLabel}" FontFamily="{StaticResource DisplayFont}" FontSize="9.5"
+                               Foreground="#59FFFFFF" HorizontalAlignment="Right" />
+                </Grid>
+
+                <!-- Transport controls -->
+                <Grid Grid.Row="4" Margin="0,10,0,0" Height="34">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <Button Style="{StaticResource IconButtonStyle}" IsHitTestVisible="False">
+                            <Path Data="{StaticResource ShuffleGeometry}" Stroke="#61FFFFFF" StrokeThickness="2"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  Width="13" Height="13" Stretch="Uniform" />
+                        </Button>
+                        <Button Style="{StaticResource IconButtonStyle}" IsHitTestVisible="False">
+                            <Path Data="{StaticResource HeartGeometry}" Stroke="{Binding CurrentTheme.Heart}"
+                                  StrokeThickness="2" Width="14" Height="14" Stretch="Uniform" />
+                        </Button>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Button Style="{StaticResource IconButtonStyle}" Command="{Binding PreviousCommand}"
+                                IsEnabled="{Binding CanSkipPrevious}" Margin="0,0,10,0">
+                            <Path Data="{StaticResource PreviousGeometry}" Fill="#BFFFFFFF" Stretch="Uniform" Width="17" Height="17" />
+                        </Button>
+                        <Button Style="{StaticResource PlayPauseButtonStyle}" Command="{Binding PlayPauseCommand}"
+                                Background="{Binding CurrentTheme.Accent}">
+                            <Path Fill="{Binding CurrentTheme.PlayIcon}" Stretch="Uniform" Width="14" Height="14">
+                                <Path.Style>
+                                    <Style TargetType="Path">
+                                        <Setter Property="Data" Value="{StaticResource PlayGeometry}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                                <Setter Property="Data" Value="{StaticResource PauseGeometry}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Path.Style>
+                            </Path>
+                        </Button>
+                        <Button Style="{StaticResource IconButtonStyle}" Command="{Binding NextCommand}"
+                                IsEnabled="{Binding CanSkipNext}" Margin="10,0,0,0">
+                            <Path Data="{StaticResource NextGeometry}" Fill="#BFFFFFFF" Stretch="Uniform" Width="17" Height="17" />
+                        </Button>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button Style="{StaticResource IconButtonStyle}" IsHitTestVisible="False">
+                            <Path Data="{StaticResource RepeatGeometry}" Stroke="#61FFFFFF" StrokeThickness="2"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  Width="14" Height="14" Stretch="Uniform" />
+                        </Button>
+                        <Button x:Name="VolumeButton" Style="{StaticResource IconButtonStyle}"
+                                Command="{Binding ToggleVolumePopupCommand}">
+                            <Grid Width="14" Height="14">
+                                <Path Data="{StaticResource VolumeBodyGeometry}" Fill="#61FFFFFF" Stretch="Uniform" />
+                                <Path Data="{StaticResource VolumeArcGeometry}" Stroke="#61FFFFFF" StrokeThickness="2"
+                                      StrokeStartLineCap="Round" Stretch="Uniform" />
+                            </Grid>
+                        </Button>
+                    </StackPanel>
+
+                    <Popup IsOpen="{Binding IsVolumePopupOpen, Mode=TwoWay}"
+                           PlacementTarget="{Binding ElementName=VolumeButton}"
+                           Placement="Top" StaysOpen="False" AllowsTransparency="True"
+                           VerticalOffset="-6">
+                        <Border Background="{Binding CurrentTheme.CardBackground}"
+                                BorderBrush="{Binding CurrentTheme.Border}" BorderThickness="1"
+                                CornerRadius="8" Padding="8,12">
+                            <StackPanel>
+                                <Slider Orientation="Vertical" Height="80" Minimum="0" Maximum="100"
+                                        Value="{Binding Volume, Mode=TwoWay}"
+                                        Foreground="{Binding CurrentTheme.Accent}"
+                                        IsMoveToPointEnabled="True" SmallChange="1" LargeChange="5" />
+                                <TextBlock Text="{Binding Volume}" FontFamily="{StaticResource DisplayFont}"
+                                           FontSize="9.5" Foreground="#59FFFFFF" HorizontalAlignment="Center"
+                                           Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </Popup>
+                </Grid>
+
+                <TextBlock Grid.Row="3" Text="{Binding StatusMessage}" Foreground="#E57373" FontSize="10"
+                           Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="290"
+                           Visibility="{Binding StatusMessageVisibility}" />
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

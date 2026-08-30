@@ -1,0 +1,7 @@
+* text=auto eol=crlf
+
+*.png binary
+*.ico binary
+*.ttf binary
+*.jpg binary
+*.jpeg binary

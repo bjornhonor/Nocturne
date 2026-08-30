@@ -1,0 +1,20 @@
+## .NET / Visual Studio
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+## Rider / VS Code
+.idea/
+*.DotSettings.user
+
+## Test results
+TestResults/
+
+## Publish output
+publish/
+
+## OS
+Thumbs.db
+.DS_Store

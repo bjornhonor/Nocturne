@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SpotifyWidget.App/SpotifyWidget.App.csproj" />
+    <Project Path="src/SpotifyWidget.Core/SpotifyWidget.Core.csproj" />
+    <Project Path="src/SpotifyWidget.Infrastructure/SpotifyWidget.Infrastructure.csproj" />
+    <Project Path="src/SpotifyWidget.Tests/SpotifyWidget.Tests.csproj" />
+  </Folder>
+</Solution>
